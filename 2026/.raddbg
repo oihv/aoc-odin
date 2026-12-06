@@ -1,0 +1,13 @@
+// raddbg 0.9.29 project file
+
+target:
+{
+  executable: 3
+  working_directory: ""
+}
+target:
+{
+  executable: 3
+  working_directory: ""
+  enabled: 1
+}
