@@ -1,0 +1,29 @@
+// raddbg 0.9.29 project file
+
+target:
+{
+  executable: "2026/3"
+  working_directory: ""
+}
+target:
+{
+  executable: "2026/3"
+  working_directory: ""
+}
+target:
+{
+  executable: "2026/6"
+  working_directory: 2026
+  debug_subprocesses: 1
+}
+target:
+{
+  executable: "2026/6.odin"
+  working_directory: "2026/"
+}
+target:
+{
+  executable: "2026/debug"
+  working_directory: "2026/"
+  enabled: 1
+}
