@@ -17,7 +17,7 @@ main :: proc() {
 	fmt.println("tests:")
 	input, _ := os.read_entire_file("./6_test.txt", context.temp_allocator)
 	// fmt.printfln("part1 naive: %v", day6_naive(string(input)))
-	fmt.printfln("part1 2bfs: %v", day6_2bfs_part1(string(input)))
+	// fmt.printfln("part1 2bfs: %v", day6_2bfs_part1(string(input)))
 
 	input, _ = os.read_entire_file("./6_input.txt", context.temp_allocator)
 	fmt.println("real input:")
@@ -25,49 +25,12 @@ main :: proc() {
 	// 	"part1 naive: %v",
 	// 	day6_naive(string(input)),
 	// )
-	fmt.printfln("part1 2bfs: %v", day6_2bfs_part1(string(input)))
 	fmt.printfln("part2 2bfs: %v", day6_2bfs_part2(string(input)))
-
-	mat := matrix[3, 3]int{
-		1, 0, 2,
-		0, 1, 2,
-		0, 0, 1,
-	}
-  pos := [3]int {1, 2, 1}
-
-  res := mat * pos
-  fmt.println("res: ", res)
+	fmt.printfln("part2 matrix: %v", day6_matrix_rotation(string(input)))
 }
 
 day6_naive :: proc(input: string) -> (result: int) {
-	input := strings.trim_space(input)
-
-	max_num := day6_find_max_number(input)
-
-	connect_table := make([dynamic][dynamic]int, max_num + 1) // so if max number is n arr[n] can be used
-
-	// parse input
-	for line in strings.split_lines(input) {
-		split_res := strings.split(line, "-")
-		from, ok := strconv.parse_int(split_res[0])
-		if (!ok) {
-			fmt.panicf("Error when parsing left side of input line, line: %v", line)
-		}
-
-		for num_str in strings.split(split_res[1], ",") {
-			to, ok := strconv.parse_int(num_str)
-			if (!ok) {
-				fmt.panicf(
-					"Error when parsing right side of input line, line: %v, num_str: %v",
-					line,
-					num_str,
-				)
-			}
-			append_if_not_exist(&connect_table[from], to)
-			append_if_not_exist(&connect_table[to], from)
-		}
-	}
-	// fmt.println(connect_table)
+	connect_table, max_num := parse_input(input)
 
 	// find corners
 	corners := make([dynamic]int, 0, 4)
@@ -109,34 +72,7 @@ day6_naive :: proc(input: string) -> (result: int) {
 }
 
 day6_2bfs_part1 :: proc(input: string) -> (result: int) {
-	input := strings.trim_space(input)
-
-	max_num := day6_find_max_number(input)
-
-	connect_table := make([dynamic][dynamic]int, max_num + 1) // so if max number is n arr[n] can be used
-
-	// parse input
-	for line in strings.split_lines(input) {
-		split_res := strings.split(line, "-")
-		from, ok := strconv.parse_int(split_res[0])
-		if (!ok) {
-			fmt.panicf("Error when parsing left side of input line, line: %v", line)
-		}
-
-		for num_str in strings.split(split_res[1], ",") {
-			to, ok := strconv.parse_int(num_str)
-			if (!ok) {
-				fmt.panicf(
-					"Error when parsing right side of input line, line: %v, num_str: %v",
-					line,
-					num_str,
-				)
-			}
-			append_if_not_exist(&connect_table[from], to)
-			append_if_not_exist(&connect_table[to], from)
-		}
-	}
-	// fmt.println(connect_table)
+	connect_table, max_num := parse_input(input)
 
 	// find corners
 	corners := make([dynamic]int, 0, 4)
@@ -191,34 +127,7 @@ day6_2bfs_part1 :: proc(input: string) -> (result: int) {
 }
 
 day6_2bfs_part2 :: proc(input: string) -> (result: [2]int) {
-	input := strings.trim_space(input)
-
-	max_num := day6_find_max_number(input)
-
-	connect_table := make([dynamic][dynamic]int, max_num + 1) // so if max number is n arr[n] can be used
-
-	// parse input
-	for line in strings.split_lines(input) {
-		split_res := strings.split(line, "-")
-		from, ok := strconv.parse_int(split_res[0])
-		if (!ok) {
-			fmt.panicf("Error when parsing left side of input line, line: %v", line)
-		}
-
-		for num_str in strings.split(split_res[1], ",") {
-			to, ok := strconv.parse_int(num_str)
-			if (!ok) {
-				fmt.panicf(
-					"Error when parsing right side of input line, line: %v, num_str: %v",
-					line,
-					num_str,
-				)
-			}
-			append_if_not_exist(&connect_table[from], to)
-			append_if_not_exist(&connect_table[to], from)
-		}
-	}
-	// fmt.println(connect_table)
+	connect_table, max_num := parse_input(input)
 
 	// find corners
 	corners := make([dynamic]int, 0, 4)
@@ -278,7 +187,7 @@ day6_2bfs_part2 :: proc(input: string) -> (result: [2]int) {
 		}
 	}
 	// fmt.println("coord: ", coord)
-	fmt.println(c1, c2, c3, c2026)
+	// fmt.println(c1, c2, c3, c2026)
 
 	// relative positions for correct orientation for num 1, 2, 3
 	p1: [2]int = {47, 30}
@@ -300,6 +209,209 @@ day6_2bfs_part2 :: proc(input: string) -> (result: [2]int) {
 
 	result = p2026
 
+	return
+}
+
+day6_matrix_rotation :: proc(input: string) -> (result: [2]int) {
+	connect_table, max_num := parse_input(input)
+
+	// find corners
+	corners := make([dynamic]int, 0, 4)
+	for edges, i in connect_table {
+		if len(edges) == 2 {append(&corners, i)}
+	}
+	// fmt.println(corners)
+
+	distances: [2][dynamic]int
+	distances[0] = make([dynamic]int, max_num + 1, max_num + 1)
+	distances[1] = make([dynamic]int, max_num + 1, max_num + 1)
+
+	update_manhattan_distance(&connect_table, &distances[0], max_num, corners[0])
+	// fmt.println("corners[0]: ", corners[0])
+	// fmt.println("distances[0]: ", distances[0])
+
+	side_corner: int
+	min_len := 9999
+	for corner in corners[1:] {
+		if distances[0][corner] < min_len {
+			side_corner = corner
+			min_len = distances[0][corner]
+		}
+	}
+	// fmt.println("side_corner: ", side_corner)
+
+	update_manhattan_distance(&connect_table, &distances[1], max_num, side_corner)
+	// fmt.println("distances[1]: ", distances[1])
+
+	side := distances[0][side_corner] + 1
+
+	points: [4][3]int // homogeneous coordinate (2D to 3D)
+	found := 0
+	found_2026 := false
+	find_points: for i in 0 ..< side {
+		for num in 1 ..= max_num {
+			if distances[0][num] + distances[1][num] == 2 * i + side - 1 {
+				row := i
+				col := distances[0][num] - i
+				// fmt.println(num, row, col)
+				if num == 1 || num == 2 || num == 3 {
+					points[num - 1] = {row, col, 1}
+					found += 1
+				} else if num == 2026 {
+					points[3] = {row, col, 1}
+					found_2026 = true
+				}
+				if found >= 3 && found_2026 {
+					break find_points
+				}
+			}
+		}
+	}
+	// fmt.println("coord: ", coord)
+	// fmt.println(points[0], points[1], points[2], points[3])
+
+	Matrix_Op :: enum {
+		Noop,
+		Rotate,
+		Flip_H, // rotate and flip
+		Flip_V, // rotate and flip
+	}
+
+	// Matrix transformations with homogenous coordinate
+	// rotation around the center of the grid
+	t1 := matrix[3, 3]int{
+		1, 0, -(side/2),
+		0, 1, -(side/2),
+		0, 0, 1,
+	}
+	r := matrix[3, 3]int{
+		0, 1, 0,
+		-1, 0, 0,
+		0, 0, 1,
+	}
+	t2 := matrix[3, 3]int{
+		1, 0, side/2,
+		0, 1, side/2,
+		0, 0, 1,
+	}
+	r90 := t2 * r * t1
+
+	// reflect
+	reflect_v := matrix[3, 3]int{
+		1, 0, 0,
+		0, -1, 0,
+		0, 0, 1,
+	}
+	reflect_h := matrix[3, 3]int{
+		-1, 0, 0,
+		0, 1, 0,
+		0, 0, 1,
+	}
+	flip_h := t2 * reflect_h * t1
+	flip_v := t2 * reflect_v * t1
+
+	// list of operations to try
+	operations :: []Matrix_Op {
+		.Noop,
+		.Rotate,
+		.Rotate,
+		.Rotate,
+		.Flip_H,
+		.Rotate,
+		.Rotate,
+		.Rotate,
+		.Flip_V,
+		.Rotate,
+		.Rotate,
+		.Rotate,
+		.Flip_H,
+		.Rotate,
+		.Rotate,
+		.Rotate,
+	}
+
+	// test positions (in homogeneous coordinate)
+	test_points: [3][3]int = {{47, 30, 1}, {29, 59, 1}, {56, 35, 1}}
+
+	m := matrix[3, 3]int{
+		1, 0, 0,
+		0, 1, 0,
+		0, 0, 1,
+	}
+
+	for operation in operations {
+		switch operation {
+		case .Noop:
+		case .Rotate:
+			m = r90 * m
+		case .Flip_H:
+			m = flip_h * r90 * m
+		case .Flip_V:
+			m = flip_v * r90 * m
+		}
+
+		// assume point 1 is correct
+		// we make a translation matrix based on this point
+		// then, check the other two point
+
+		p1 := m * points[0]
+    fmt.println("Op: ", operation)
+    fmt.println("point 0:", points[0])
+    fmt.println("p1     :", p1)
+		final_translation := matrix[3, 3]int{
+			1, 0, test_points[0].x - p1.x,
+			0, 1, test_points[0].y - p1.y,
+			0, 0, 1,
+		}
+
+		ok := true
+		for i in 1 ..< 3 {
+			fmt.println(final_translation * m * points[i])
+			if final_translation * m * points[i] != test_points[i] {
+				ok = false
+				break
+			}
+		}
+
+		if ok {
+			// solution found
+			pos := final_translation * m * points[3] // apply the transformation matrix to the point
+			result = pos.xy
+			break
+		}
+	}
+
+	return
+}
+
+parse_input :: proc(input: string) -> (result: [dynamic][dynamic]int, max_num: int) {
+	input := strings.trim_space(input)
+
+	max_num = day6_find_max_number(input)
+
+	result = make([dynamic][dynamic]int, max_num + 1) // so if max number is n arr[n] can be used
+
+	// parse input
+	for line in strings.split_lines(input) {
+		split_res := strings.split(line, "-")
+		from, ok := strconv.parse_int(split_res[0])
+		if (!ok) {
+			fmt.panicf("Error when parsing left side of input line, line: %v", line)
+		}
+
+		for num_str in strings.split(split_res[1], ",") {
+			to, ok := strconv.parse_int(num_str)
+			if (!ok) {
+				fmt.panicf(
+					"Error when parsing right side of input line, line: %v, num_str: %v",
+					line,
+					num_str,
+				)
+			}
+			append_if_not_exist(&result[from], to)
+			append_if_not_exist(&result[to], from)
+		}
+	}
 	return
 }
 
