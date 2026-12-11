@@ -15,11 +15,11 @@ import "core:unicode/utf8"
 main :: proc() {
 	context.allocator = context.temp_allocator
 	fmt.println("tests:")
-	input, _ := os.read_entire_file("./6_test.txt", context.temp_allocator)
+	input, _ := os.read_entire_file("./6/test.txt", context.temp_allocator)
 	// fmt.printfln("part1 naive: %v", day6_naive(string(input)))
 	// fmt.printfln("part1 2bfs: %v", day6_2bfs_part1(string(input)))
 
-	input, _ = os.read_entire_file("./6_input.txt", context.temp_allocator)
+	input, _ = os.read_entire_file("./6/input.txt", context.temp_allocator)
 	fmt.println("real input:")
 	// fmt.printfln(
 	// 	"part1 naive: %v",

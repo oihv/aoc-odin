@@ -9,11 +9,18 @@ import "core:unicode/utf8"
 
 main :: proc() {
 	fmt.println("tests:")
-	input, _ := os.read_entire_file("./4_input.txt", context.temp_allocator)
-	fmt.println(day4_naive(string(input)))
+	// input, _ := os.read_entire_file("./4/input.txt", context.temp_allocator)
+	fmt.println(day4_naive("rvyrvyrvy")[0])
+	fmt.println(day4_naive("?rv")[0])
+	fmt.println(day4_naive("o??v???y")[0])
+	fmt.println(day4_naive("??bg?v??")[0])
+	fmt.println(day4_naive("??b?????")[0])
+	fmt.println(day4_naive("???")[0])
+	// fmt.println(day4_naive(string(input)))
 
-	// input, _ = os.read_entire_file("./3_input.txt", context.temp_allocator)
-	// fmt.println("input: ", day4_naive(string(input)))
+	input, _ := os.read_entire_file("./4/input.txt", context.temp_allocator)
+	fmt.println("real:")
+	fmt.println("input: ", day4_naive(string(input)))
 }
 
 day4_naive :: proc(input: string) -> (result: [2]int) {

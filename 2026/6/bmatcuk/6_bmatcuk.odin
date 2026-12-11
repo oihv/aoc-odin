@@ -34,7 +34,7 @@ add_neighbor :: proc(light: ^Light, neighbor: int) {
 
 main :: proc() {
   // read input
-  data, err := os.read_entire_file("./6_input.txt", context.allocator)
+  data, err := os.read_entire_file("./6/input.txt", context.allocator)
   if err != nil {
     fmt.eprintln("Error opening file:", err)
     os.exit(1)

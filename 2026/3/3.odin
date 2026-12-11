@@ -9,16 +9,16 @@ import "core:testing"
 
 main :: proc() {
 	fmt.println("tests:")
-	input, _ := os.read_entire_file("./3_test1.txt", context.temp_allocator)
+	input, _ := os.read_entire_file("./3/test1.txt", context.temp_allocator)
 	fmt.println(day3_naive(string(input)))
-	input, _ = os.read_entire_file("./3_test2.txt", context.temp_allocator)
+	input, _ = os.read_entire_file("./3/test2.txt", context.temp_allocator)
 	fmt.println(day3_naive(string(input)))
-	input, _ = os.read_entire_file("./3_test3.txt", context.temp_allocator)
+	input, _ = os.read_entire_file("./3/test3.txt", context.temp_allocator)
 	fmt.println(day3_naive(string(input)))
-	input, _ = os.read_entire_file("./3_test4.txt", context.temp_allocator)
+	input, _ = os.read_entire_file("./3/test4.txt", context.temp_allocator)
 	fmt.println(day3_naive(string(input)))
 
-	input, _ = os.read_entire_file("./3_input.txt", context.temp_allocator)
+	input, _ = os.read_entire_file("./3/input.txt", context.temp_allocator)
 	fmt.println("input: ", day3_naive(string(input)))
 	// input, _ = os.read_entire_file("./3_input.txt", context.temp_allocator)
 	// fmt.println(day3_naive(string(input)))

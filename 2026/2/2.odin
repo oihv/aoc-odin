@@ -8,6 +8,7 @@ import "core:strings"
 import "core:testing"
 
 main :: proc() {
+  fmt.println("tests:")
 	fmt.println(day_2_part1_naive("obbvb"))
 	fmt.println(day_2_part1_naive("roygbv"))
 	fmt.println(day_2_part1_naive("vbgyor"))
@@ -16,7 +17,8 @@ main :: proc() {
 	fmt.println(day_2_part1_naive("r"))
 	fmt.println(day_2_part2_naive("roygbvroygbvroygbv"))
 
-	input, _ := os.read_entire_file("./2_input.txt", context.temp_allocator)
+  fmt.println("real:")
+	input, _ := os.read_entire_file("./2/input.txt", context.temp_allocator)
 	fmt.println(day_2_part1_naive(string(input)))
 	fmt.println(day_2_part2_naive(string(input)))
 }

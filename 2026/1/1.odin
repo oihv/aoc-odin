@@ -9,11 +9,11 @@ import "core:strings"
 import "core:testing"
 
 main :: proc() {
-	test_input, _ := os.read_entire_file("./1_test.txt", context.temp_allocator)
-	// fmt.println(day_1_naive(string(test_input)))
+	test_input, _ := os.read_entire_file("./1/test.txt", context.temp_allocator)
+	fmt.println(day_1_naive(string(test_input)))
 
-	input, _ := os.read_entire_file("./1_input.txt", context.temp_allocator)
-	// fmt.println(day_1_naive(string(input)))
+	input, _ := os.read_entire_file("./1/input.txt", context.temp_allocator)
+	fmt.println(day_1_naive(string(input)))
 }
 
 day_1_naive :: proc(input: string) -> (result: [2]int) {
