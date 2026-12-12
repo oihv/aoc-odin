@@ -33,7 +33,8 @@ Direction :: enum {
 
 Tile :: struct {
 	trace:        Trace,
-	possible_dir: map[Direction]struct{},
+	// possible_dir: map[Direction]struct{},
+	possible_dir: bit_set[Direction],
 }
 
 main :: proc() {
@@ -50,21 +51,26 @@ main :: proc() {
 	// fmt.printfln("part2 naive: %v", day9_naive(string(input), true))
 }
 
-parse_input :: proc(input: string) -> (result: [][]Tile) {
+idx :: proc(x, y: int, size: [2]int) -> int {
+  return y * size.x + x
+}
+
+parse_input :: proc(input: string) -> (result: #soa[dynamic]Tile, size: [2]int) {
 	input := strings.trim_space(input)
 
 	lines := strings.split_lines(input)
 
-	size := [2]int{len(lines), utf8.rune_count_in_string(lines[0])}
+	size = [2]int{len(lines), utf8.rune_count_in_string(lines[0])}
 
 	// assume that input is a grid
-	grid := make([][]Tile, size.y)
-	for i in 0 ..< size.y {
-		grid[i] = make([]Tile, size.x)
-		for &tile in grid[i] {
-			tile.possible_dir = make(map[Direction]struct{})
-		}
-	}
+	// grid := make([][]Tile, size.y)
+	// for i in 0 ..< size.y {
+	// 	grid[i] = make([]Tile, size.x)
+	// 	for &tile in grid[i] {
+	// 		tile.possible_dir = make(map[Direction]struct{})
+	// 	}
+	// }
+  grid := make(#soa[dynamic]Tile, size.x * size.y)
 
 	for line, y in lines {
 		for char, x in line {
@@ -89,7 +95,8 @@ parse_input :: proc(input: string) -> (result: [][]Tile) {
 			case:
 				fmt.panicf("Unrecognized char: %v", char)
 			}
-			grid[y][x].trace = trace
+			// grid[y][x].trace = trace
+			grid[idx(x, y, size)].trace = trace
 		}
 	}
 
@@ -99,9 +106,7 @@ parse_input :: proc(input: string) -> (result: [][]Tile) {
 }
 
 day9_naive :: proc(input: string) -> (result: int) {
-	grid := parse_input(input)
-	size := [2]int{len(grid[0]), len(grid)}
-
+	grid, size := parse_input(input)
 	// fmt.println(grid)
 
 	update_exist := true
@@ -110,18 +115,19 @@ day9_naive :: proc(input: string) -> (result: int) {
 		for y in 0 ..< size.y {
 			for x in 0 ..< size.x {
 				for i in 0 ..< 2 { 	// loop twice, once to consider only undamaged trace, and one to also account damaged
-					if grid[y][x].trace == .Damaged {
+					if grid[idx(x, y, size)].trace == .Damaged {
 						if i == 0 {
-							update_possible_dir_undamaged(&grid, {x, y})
+							update_possible_dir_undamaged(&grid, size, {x, y})
 						} else {
-							update_possible_dir_damaged(&grid, {x, y})
+							update_possible_dir_damaged(&grid, size, {x, y})
 						}
 
-						if len(grid[y][x].possible_dir) == 2 {
+						if card(grid[idx(x, y, size)].possible_dir) == 2 {
 							update_exist = true
-							update_trace(&grid[y][x])
+							update_trace(&grid, size, {x, y})
 						}
 						// fmt.println(grid[y][x].possible_dir, grid[y][x].trace)
+						// fmt.println(grid[idx(x,y,size)].possible_dir, grid[idx(x,y,size)].trace)
 					}
 				}
 			}
@@ -129,92 +135,86 @@ day9_naive :: proc(input: string) -> (result: int) {
 	}
 	// print_grid(grid)
 
-  result = calculate_time_cost(grid)
+	result = calculate_time_cost(grid, size)
 
 	return
 }
 
-update_possible_dir_damaged :: proc(grid: ^[][]Tile, pos: [2]int) {
-	size := [2]int{len(grid[0]), len(grid)}
-
-	for key in grid[pos.y][pos.x].possible_dir {
-		delete_key(&grid[pos.y][pos.y].possible_dir, key)
-	}
+update_possible_dir_damaged :: proc(grid: ^#soa[dynamic]Tile, size, pos: [2]int) {
+	// clear(&grid[pos.y][pos.x].possible_dir)
+  grid[idx(pos.x, pos.y, size)].possible_dir = {}
 
 	if pos.x - 1 >= 0 { 	// left
-		#partial switch grid[pos.y][pos.x - 1].trace {
+		#partial switch grid[idx(pos.x - 1, pos.y, size)].trace {
 		case .Damaged, .Horizontal, .UpRight, .DownRight:
-			grid[pos.y][pos.x].possible_dir[.Left] = {}
+			grid[idx(pos.x, pos.y, size)].possible_dir += {.Left}
 		}
 	}; if pos.x + 1 < size.x { 	// right
-		#partial switch grid[pos.y][pos.x + 1].trace {
+		#partial switch grid[idx(pos.x + 1, pos.y, size)].trace {
 		case .Damaged, .Horizontal, .UpLeft, .DownLeft:
-			grid[pos.y][pos.x].possible_dir[.Right] = {}
+			grid[idx(pos.x, pos.y, size)].possible_dir += {.Right}
 		}
 	}; if pos.y - 1 >= 0 { 	// up
-		#partial switch grid[pos.y - 1][pos.x].trace {
+		#partial switch grid[idx(pos.x, pos.y - 1, size)].trace {
 		case .Damaged, .Vertical, .DownRight, .DownLeft:
-			grid[pos.y][pos.x].possible_dir[.Up] = {}
+			grid[idx(pos.x, pos.y, size)].possible_dir += {.Up}
 		}
 	}; if pos.y + 1 < size.y { 	// down
-		#partial switch grid[pos.y + 1][pos.x].trace {
+		#partial switch grid[idx(pos.x, pos.y + 1, size)].trace {
 		case .Damaged, .Vertical, .UpRight, .UpLeft:
-			grid[pos.y][pos.x].possible_dir[.Down] = {}
+			grid[idx(pos.x, pos.y, size)].possible_dir += {.Down}
 		}
 	}
 }
 
-update_possible_dir_undamaged :: proc(grid: ^[][]Tile, pos: [2]int) {
-	size := [2]int{len(grid[0]), len(grid)}
-
-	clear(&grid[pos.y][pos.x].possible_dir)
+update_possible_dir_undamaged :: proc(grid: ^#soa[dynamic]Tile, size, pos: [2]int) {
+	// clear(&grid[pos.y][pos.x].possible_dir)
+  grid[idx(pos.x, pos.y, size)].possible_dir = {}
 
 	if pos.x - 1 >= 0 { 	// left
-		#partial switch grid[pos.y][pos.x - 1].trace {
+		#partial switch grid[idx(pos.x - 1, pos.y, size)].trace {
 		case .Horizontal, .UpRight, .DownRight:
-			grid[pos.y][pos.x].possible_dir[.Left] = {}
+			grid[idx(pos.x, pos.y, size)].possible_dir += {.Left}
 		}
 	}; if pos.x + 1 < size.x { 	// right
-		#partial switch grid[pos.y][pos.x + 1].trace {
+		#partial switch grid[idx(pos.x + 1, pos.y, size)].trace {
 		case .Horizontal, .UpLeft, .DownLeft:
-			grid[pos.y][pos.x].possible_dir[.Right] = {}
+			grid[idx(pos.x, pos.y, size)].possible_dir += {.Right}
 		}
 	}; if pos.y - 1 >= 0 { 	// up
-		#partial switch grid[pos.y - 1][pos.x].trace {
+		#partial switch grid[idx(pos.x, pos.y - 1, size)].trace {
 		case .Vertical, .DownRight, .DownLeft:
-			grid[pos.y][pos.x].possible_dir[.Up] = {}
+			grid[idx(pos.x, pos.y, size)].possible_dir += {.Up}
 		}
 	}; if pos.y + 1 < size.y { 	// down
-		#partial switch grid[pos.y + 1][pos.x].trace {
+		#partial switch grid[idx(pos.x, pos.y + 1, size)].trace {
 		case .Vertical, .UpRight, .UpLeft:
-			grid[pos.y][pos.x].possible_dir[.Down] = {}
+			grid[idx(pos.x, pos.y, size)].possible_dir += {.Down}
 		}
 	}
 }
 
-update_trace :: proc(tile: ^Tile) {
-	if Direction.Up in tile.possible_dir && Direction.Down in tile.possible_dir {
-		tile.trace = .Vertical
-	} else if Direction.Left in tile.possible_dir && Direction.Right in tile.possible_dir {
-		tile.trace = .Horizontal
-	} else if Direction.Down in tile.possible_dir && Direction.Right in tile.possible_dir {
-		tile.trace = .DownRight
-	} else if Direction.Down in tile.possible_dir && Direction.Left in tile.possible_dir {
-		tile.trace = .DownLeft
-	} else if Direction.Up in tile.possible_dir && Direction.Right in tile.possible_dir {
-		tile.trace = .UpRight
-	} else if Direction.Up in tile.possible_dir && Direction.Left in tile.possible_dir {
-		tile.trace = .UpLeft
+update_trace :: proc(grid: ^#soa[dynamic]Tile, size, pos: [2]int) {
+	if Direction.Up in grid[idx(pos.x, pos.y, size)].possible_dir && Direction.Down in grid[idx(pos.x, pos.y, size)].possible_dir {
+		grid[idx(pos.x, pos.y, size)].trace = .Vertical
+	} else if Direction.Left in grid[idx(pos.x, pos.y, size)].possible_dir && Direction.Right in grid[idx(pos.x, pos.y, size)].possible_dir {
+		grid[idx(pos.x, pos.y, size)].trace = .Horizontal
+	} else if Direction.Down in grid[idx(pos.x, pos.y, size)].possible_dir && Direction.Right in grid[idx(pos.x, pos.y, size)].possible_dir {
+		grid[idx(pos.x, pos.y, size)].trace = .DownRight
+	} else if Direction.Down in grid[idx(pos.x, pos.y, size)].possible_dir && Direction.Left in grid[idx(pos.x, pos.y, size)].possible_dir {
+		grid[idx(pos.x, pos.y, size)].trace = .DownLeft
+	} else if Direction.Up in grid[idx(pos.x, pos.y, size)].possible_dir && Direction.Right in grid[idx(pos.x, pos.y, size)].possible_dir {
+		grid[idx(pos.x, pos.y, size)].trace = .UpRight
+	} else if Direction.Up in grid[idx(pos.x, pos.y, size)].possible_dir && Direction.Left in grid[idx(pos.x, pos.y, size)].possible_dir {
+		grid[idx(pos.x, pos.y, size)].trace = .UpLeft
 	}
 }
 
-calculate_time_cost :: proc(grid: [][]Tile) -> (result: int) {
-	size := [2]int{len(grid[0]), len(grid)}
-
+calculate_time_cost :: proc(grid: #soa[dynamic]Tile, size: [2]int) -> (result: int) {
 	for y in 0 ..< size.y {
 		for x in 0 ..< size.x {
 			base: int
-			#partial switch grid[y][x].trace {
+			#partial switch grid[idx(x, y, size)].trace {
 			case .Vertical:
 				base = 2
 			case .Horizontal:
@@ -240,20 +240,18 @@ calculate_time_cost :: proc(grid: [][]Tile) -> (result: int) {
 time_cost_test :: proc(t: ^testing.T) {
 	context.allocator = context.temp_allocator
 	input, _ := os.read_entire_file("./9/test_count.txt", context.allocator)
-	grid := parse_input(string(input))
-  cost := calculate_time_cost(grid)
-  testing.expect_value(t, cost, 50104)
+	grid, size := parse_input(string(input))
+	cost := calculate_time_cost(grid, size)
+	testing.expect_value(t, cost, 50104)
 
-  free_all(context.temp_allocator)
+	free_all(context.temp_allocator)
 }
 
-print_grid :: proc(grid: [][]Tile) {
-	size := [2]int{len(grid[0]), len(grid)}
-
+print_grid :: proc(grid: ^#soa[dynamic]Tile, size: [2]int) {
 	for y in 0 ..< size.y {
 		for x in 0 ..< size.x {
 			char: string
-			switch grid[y][x].trace {
+			switch grid[idx(x,y,size)].trace {
 			case .Obstruction:
 				char = "#"
 			case .Damaged:
@@ -279,12 +277,14 @@ print_grid :: proc(grid: [][]Tile) {
 
 @(test)
 day_7_part1 :: proc(t: ^testing.T) {
-  context.allocator = context.temp_allocator
+	context.allocator = context.temp_allocator
 
 	input, _ := os.read_entire_file("./9/test1.txt", context.temp_allocator)
 	testing.expect_value(t, day9_naive(string(input)), 290521)
 	input, _ = os.read_entire_file("./9/test2.txt", context.temp_allocator)
 	testing.expect_value(t, day9_naive(string(input)), 1853455)
+	input, _ = os.read_entire_file("./9/input.txt", context.temp_allocator)
+	testing.expect_value(t, day9_naive(string(input)), 7966856582)
 
 	free_all(context.temp_allocator)
 }
